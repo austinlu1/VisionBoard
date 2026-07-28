@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --sidebar-w: 220px;
+    --sidebar-w: 260px;
     --activitybar-h: 30px;
     --stylebar-h: 44px;
     --drawbar-h: 44px;
@@ -763,6 +763,41 @@
   #drawCanvas.active { pointer-events: auto; cursor: none; }
   #drawCanvas.active.fill-mode { cursor: crosshair; }
 
+  /* ---------- Print / Save as PDF ---------- */
+  @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    #ctxMenu, #confirmModal, #cropModal, #toolbar, #stickerDragGhost,
+    #activityBar, #styleBar, #drawBar, #checklistDrawer, #minimap, #drawCursor {
+      display: none !important;
+    }
+    html, body { margin: 0; height: 100%; }
+    #viewport {
+      position: static !important;
+      inset: auto !important;
+      top: auto; left: auto; right: auto; bottom: auto;
+      overflow: hidden !important;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #canvas {
+      width: 3000px;
+      height: 2000px;
+      transform: scale(0.49) !important;
+      transform-origin: center;
+      flex-shrink: 0;
+    }
+    .rh, .rotate-handle, .rotate-connector { display: none !important; }
+    .item.selected { box-shadow: none !important; outline: none !important; }
+    @page { size: 17in 11in; margin: 0.3in; }
+  }
+
   /* Text cursor inside sticky/text content */
   .item .content { cursor: text; }
 
@@ -1150,8 +1185,8 @@
     display: none;
     position: fixed;
     right: auto;
-    width: 280px;
-    max-height: 440px;
+    width: 300px;
+    max-height: 460px;
     overflow-y: auto;
     background: #1a2050;
     border: 1px solid rgba(123,92,208,0.35);
@@ -1173,32 +1208,32 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 10px;
+    padding: 10px 12px;
     border-radius: 9px;
     cursor: pointer;
     border: 1.5px solid transparent;
     transition: background 0.13s, border-color 0.13s;
   }
-  .template-card:not(:last-child) { margin-bottom: 4px; }
+  .template-card:not(:last-child) { margin-bottom: 5px; }
   .template-card:hover {
     background: rgba(123,92,208,0.2);
     border-color: rgba(123,92,208,0.5);
   }
   .template-card-icon {
-    font-size: 22px;
+    font-size: 25px;
     flex-shrink: 0;
-    width: 34px;
+    width: 38px;
     text-align: center;
   }
   .template-card-text { min-width: 0; }
   .template-card-name {
     color: #fff;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
   }
   .template-card-desc {
     color: rgba(224,216,244,0.5);
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.35;
     margin-top: 2px;
   }
@@ -1297,7 +1332,7 @@
   <div class="toolbar-section">
     <span class="section-label">Add</span>
     <div class="sticky-btn-wrap">
-      <button id="addSticky">🗒️ Sticky</button>
+      <button id="addSticky"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" style="flex-shrink:0;"><path d="M3 3h11l3 3v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="#fff59d" stroke="rgba(0,0,0,0.3)" stroke-width="0.7"/><path d="M14 3v3h3" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="0.7"/></svg> Sticky</button>
       <label class="sticky-color-swatch-btn" title="Sticky color">
         <span id="stickyColorSwatch"></span>
         <input type="color" id="stickyColor" value="#fff59d">
@@ -1453,6 +1488,7 @@
       </div>
     </div>
   </div>
+  <button id="savePdfBtn" title="Export vision board as PDF">💾 Save PDF</button>
   <button id="clearBoard" class="danger-btn">Clear Board</button>
 </div>
 <div id="stickerDragGhost"><img id="stickerGhostImg" width="80" height="80" style="object-fit:contain;"></div>
@@ -1609,7 +1645,8 @@
 
   let items = [];
   let nextZ = 1;
-  let scale = 1;
+  const DEFAULT_SCALE = 0.65;
+  let scale = DEFAULT_SCALE;
   let selectedId = null;
   let didDrag = false;
   let currentPlaceholderId = null;
@@ -1679,7 +1716,6 @@
       bgColor = data.bgColor || bgColor;
       bgImage = data.bgImage || null;
       strokes = data.strokes || [];
-      if (data.scale) scale = data.scale;
       items.forEach(renderItem);
       redrawStrokes();
     } catch (e) { console.error('Failed to load board state', e); }
@@ -2571,11 +2607,11 @@
 
   // ---------- Toolbar actions ----------
   document.getElementById('addSticky').addEventListener('click', () => {
-    addItem({ type: 'sticky', w: 220, h: 180, color: stickyColorInput.value, content: '' });
+    addItem({ type: 'sticky', w: 260, h: 220, color: stickyColorInput.value, content: '' });
   });
 
   document.getElementById('addText').addEventListener('click', () => {
-    addItem({ type: 'text', w: 220, h: 60, fontSize: 16, content: '' });
+    addItem({ type: 'text', w: 260, h: 80, fontSize: 16, content: '' });
   });
 
   document.getElementById('bgColor').addEventListener('input', e => { bgColor = e.target.value; applyBackground(); save(); });
@@ -2765,6 +2801,20 @@
   });
   document.addEventListener('fullscreenchange', updateFsBtn);
 
+  // ---------- Save as PDF ----------
+  document.getElementById('savePdfBtn').addEventListener('click', () => {
+    if (document.activeElement && document.activeElement.isContentEditable) {
+      document.activeElement.blur();
+    }
+    const prevScrollLeft = viewport.scrollLeft;
+    const prevScrollTop = viewport.scrollTop;
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+    window.print();
+    viewport.scrollLeft = prevScrollLeft;
+    viewport.scrollTop = prevScrollTop;
+  });
+
   // ---------- Minimap ----------
   const minimapCanvas = document.getElementById('minimapCanvas');
   const mctx = minimapCanvas.getContext('2d');
@@ -2927,7 +2977,7 @@
 
     function closeCropModal() {
       cropModal.classList.add('hidden');
-      drawCanvas.style.pointerEvents = 'auto';
+      drawCanvas.style.pointerEvents = '';
       cropModalImg.src = '';
       cropItemId = null;
     }
@@ -3082,9 +3132,27 @@
     updateMinimap();
     styleDrawCursor();
   }
-  document.getElementById('zoomIn').addEventListener('click', () => { scale = Math.min(2, scale + 0.1); applyZoom(); });
-  document.getElementById('zoomOut').addEventListener('click', () => { scale = Math.max(0.3, scale - 0.1); applyZoom(); });
-  zoomLabel.addEventListener('click', () => { scale = 1; applyZoom(); viewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' }); });
+  function setZoom(newScale) {
+    newScale = Math.max(0.3, Math.min(2, newScale));
+    // Keep the point currently centered in the viewport centered after rescaling
+    const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / scale;
+    const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / scale;
+    scale = newScale;
+    applyZoom();
+    viewport.scrollLeft = centerX * scale - viewport.clientWidth / 2;
+    viewport.scrollTop = centerY * scale - viewport.clientHeight / 2;
+  }
+  document.getElementById('zoomIn').addEventListener('click', () => setZoom(scale + 0.1));
+  document.getElementById('zoomOut').addEventListener('click', () => setZoom(scale - 0.1));
+  zoomLabel.addEventListener('click', () => {
+    scale = DEFAULT_SCALE;
+    applyZoom();
+    viewport.scrollTo({
+      left: 1500 * scale - viewport.clientWidth / 2,
+      top: 1000 * scale - viewport.clientHeight / 2,
+      behavior: 'smooth',
+    });
+  });
 
   // ---------- Init ----------
   load();
@@ -3099,8 +3167,8 @@
   updateSizePreview();
   applyZoom();
   updateMinimap();
-  viewport.scrollLeft = (canvas.offsetWidth - viewport.clientWidth) / 2;
-  viewport.scrollTop = (canvas.offsetHeight - viewport.clientHeight) / 2;
+  viewport.scrollLeft = 1500 * scale - viewport.clientWidth / 2;
+  viewport.scrollTop = 1000 * scale - viewport.clientHeight / 2;
 
   // ---------- Stickers ----------
   const stickersBtn = document.getElementById('stickersBtn');
@@ -3286,6 +3354,26 @@
     return built.map(it => ({ ...it, x: it.x + dx, y: it.y + dy }));
   }
 
+  // Uniformly enlarges every placed template item (photos, notes, header,
+  // stickers) around the canvas center, preserving the hand-arranged layout's
+  // proportions and gaps exactly since it's a single linear scale.
+  const TEMPLATE_SCALE = 1.3;
+  function scaleAroundCenter(built, factor, cx = 1500, cy = 1000) {
+    return built.map(it => {
+      const scaled = {
+        ...it,
+        x: cx + (it.x - cx) * factor,
+        y: cy + (it.y - cy) * factor,
+        w: it.w * factor,
+        h: it.h * factor,
+      };
+      if (typeof scaled.content === 'string' && scaled.content.includes('font-size:')) {
+        scaled.content = scaled.content.replace(/font-size:\s*([\d.]+)px/g, (m, n) => `font-size:${(parseFloat(n) * factor).toFixed(1)}px`);
+      }
+      return scaled;
+    });
+  }
+
   function layoutTemplateItems(def) {
     const built = [];
     const headerW = 640, headerH = 56, headerGap = 26;
@@ -3337,7 +3425,7 @@
       });
     });
 
-    return centerAndReturn(built);
+    return scaleAroundCenter(centerAndReturn(built), TEMPLATE_SCALE);
   }
 
   const TEMPLATES = [
@@ -3441,7 +3529,7 @@
       renderAll();
       applyBackground();
       redrawStrokes();
-      scale = 1;
+      scale = DEFAULT_SCALE;
       applyZoom();
 
       // Center the viewport on the template's content (or the canvas center for a blank board)
