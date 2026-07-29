@@ -1716,6 +1716,7 @@
       bgColor = data.bgColor || bgColor;
       bgImage = data.bgImage || null;
       strokes = data.strokes || [];
+      if (data.scale) scale = data.scale;
       items.forEach(renderItem);
       redrawStrokes();
     } catch (e) { console.error('Failed to load board state', e); }
@@ -2845,7 +2846,8 @@
     const allStrokes = currentStroke ? [...strokes, currentStroke] : strokes;
     sctx.clearRect(0, 0, MM_W, MM_H);
     for (const stroke of allStrokes) {
-      if (!stroke.points.length) continue;
+      if (stroke.fill) continue;
+      if (!stroke.points || !stroke.points.length) continue;
       sctx.save();
       sctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
       sctx.strokeStyle = stroke.color;
@@ -3142,11 +3144,12 @@
     viewport.scrollLeft = centerX * scale - viewport.clientWidth / 2;
     viewport.scrollTop = centerY * scale - viewport.clientHeight / 2;
   }
-  document.getElementById('zoomIn').addEventListener('click', () => setZoom(scale + 0.1));
-  document.getElementById('zoomOut').addEventListener('click', () => setZoom(scale - 0.1));
+  document.getElementById('zoomIn').addEventListener('click', () => { setZoom(scale + 0.1); save(); });
+  document.getElementById('zoomOut').addEventListener('click', () => { setZoom(scale - 0.1); save(); });
   zoomLabel.addEventListener('click', () => {
     scale = DEFAULT_SCALE;
     applyZoom();
+    save();
     viewport.scrollTo({
       left: 1500 * scale - viewport.clientWidth / 2,
       top: 1000 * scale - viewport.clientHeight / 2,
