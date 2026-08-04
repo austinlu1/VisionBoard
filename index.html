@@ -1479,7 +1479,7 @@
       <div class="stickers-grid">
         <div class="sticker-thumb" data-src="basketball.png"><img src="basketball.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="violin.png"><img src="violin.png" draggable="false"></div>
-        <div class="sticker-thumb" data-src="piano .png"><img src="piano .png" draggable="false"></div>
+        <div class="sticker-thumb" data-src="piano.png"><img src="piano.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="brain.png"><img src="brain.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="camera.png"><img src="camera.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="dog.png"><img src="dog.png" draggable="false"></div>
@@ -1493,7 +1493,7 @@
         <div class="sticker-thumb" data-src="Brown.png"><img src="Brown.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="Columbia.png"><img src="Columbia.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="Cornell.png"><img src="Cornell.png" draggable="false"></div>
-        <div class="sticker-thumb" data-src="Darthmouth.png"><img src="Darthmouth.png" draggable="false"></div>
+        <div class="sticker-thumb" data-src="Dartmouth.png"><img src="Dartmouth.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="Duke.png"><img src="Duke.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="Laptop.png"><img src="Laptop.png" draggable="false"></div>
         <div class="sticker-thumb" data-src="Princeton.png"><img src="Princeton.png" draggable="false"></div>
@@ -1743,7 +1743,11 @@
 
   document.getElementById('modalConfirm').addEventListener('click', () => {
     document.getElementById('confirmModal').classList.add('hidden');
-    if (modalCallback) { modalCallback(); modalCallback = null; }
+    if (modalCallback) {
+      const cb = modalCallback;
+      modalCallback = null;
+      cb();
+    }
   });
 
   document.getElementById('confirmModal').addEventListener('click', (e) => {
@@ -1755,7 +1759,11 @@
 
   // ---------- Save / load ----------
   function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, nextZ, bgColor, bgImage, strokes, scale }));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, nextZ, bgColor, bgImage, strokes, scale }));
+    } catch (e) {
+      console.warn('Vision Board: could not save to localStorage (quota exceeded or unavailable)', e);
+    }
   }
 
   function applyBackground() {
@@ -1781,7 +1789,7 @@
       bgColor = data.bgColor || bgColor;
       bgImage = data.bgImage || null;
       strokes = data.strokes || [];
-      if (data.scale) scale = data.scale;
+      if (typeof data.scale === 'number' && data.scale >= 0.1 && data.scale <= 5) scale = data.scale;
       items.forEach(renderItem);
       redrawStrokes();
     } catch (e) { console.error('Failed to load board state', e); }
@@ -2629,8 +2637,12 @@
   }
 
   function saveChecklist() {
-    localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checklistChecked));
-    localStorage.setItem(CHECKLIST_ITEMS_KEY, JSON.stringify(checklistItems));
+    try {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checklistChecked));
+      localStorage.setItem(CHECKLIST_ITEMS_KEY, JSON.stringify(checklistItems));
+    } catch (e) {
+      console.warn('Vision Board: could not save checklist to localStorage', e);
+    }
   }
 
   function updateChecklistProgress() {
@@ -2845,6 +2857,7 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => { bgImage = reader.result; applyBackground(); commit(); };
+    reader.onerror = () => console.error('Failed to read background image file');
     reader.readAsDataURL(file);
     e.target.value = '';
   });
@@ -2868,6 +2881,7 @@
     Array.from(e.target.files || []).forEach(file => {
       const reader = new FileReader();
       reader.onload = () => addImageFile(reader.result);
+      reader.onerror = () => console.error('Failed to read image file:', file.name);
       reader.readAsDataURL(file);
     });
     e.target.value = '';
@@ -2883,6 +2897,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => addImageFile(reader.result);
+      reader.onerror = () => console.error('Failed to read pasted image');
       reader.readAsDataURL(file);
     });
   });
@@ -2960,9 +2975,14 @@
     const prevScrollTop = viewport.scrollTop;
     viewport.scrollLeft = 0;
     viewport.scrollTop = 0;
-    window.print();
-    viewport.scrollLeft = prevScrollLeft;
-    viewport.scrollTop = prevScrollTop;
+    try {
+      window.print();
+    } catch (err) {
+      console.error('Print failed:', err);
+    } finally {
+      viewport.scrollLeft = prevScrollLeft;
+      viewport.scrollTop = prevScrollTop;
+    }
   });
 
   // ---------- Minimap ----------
@@ -3120,9 +3140,11 @@
         }
         setCropBoxFromRect();
       };
-      // If image was already cached, onload may not fire
+      // If image was already cached, onload may not fire — call manually and clear to avoid double-fire
       if (cropModalImg.complete && cropModalImg.naturalWidth) {
-        cropModalImg.onload();
+        const handler = cropModalImg.onload;
+        cropModalImg.onload = null;
+        handler();
       }
     }
 
@@ -3373,22 +3395,28 @@
   document.addEventListener('mouseup', e => {
     if (!stickerDragging) return;
     stickerGhost.style.display = 'none';
-    const vpRect = viewport.getBoundingClientRect();
-    if (e.clientX >= vpRect.left && e.clientX <= vpRect.right &&
-        e.clientY >= vpRect.top  && e.clientY <= vpRect.bottom) {
-      const canvasRect = canvas.getBoundingClientRect();
-      const x = (e.clientX - canvasRect.left) / scale - 80;
-      const y = (e.clientY - canvasRect.top) / scale - 80;
-      const newItem = { id: uid(), type: 'image', content: stickerDragging.src,
-        x: Math.max(0, x), y: Math.max(0, y), w: 160, h: 160, z: nextZ++, sticker: true };
-      items.push(newItem);
-      renderItem(newItem);
-      commit();
+    try {
+      const vpRect = viewport.getBoundingClientRect();
+      if (e.clientX >= vpRect.left && e.clientX <= vpRect.right &&
+          e.clientY >= vpRect.top  && e.clientY <= vpRect.bottom) {
+        const canvasRect = canvas.getBoundingClientRect();
+        const x = (e.clientX - canvasRect.left) / scale - 80;
+        const y = (e.clientY - canvasRect.top) / scale - 80;
+        const newItem = { id: uid(), type: 'image', content: stickerDragging.src,
+          x: Math.max(0, x), y: Math.max(0, y), w: 160, h: 160, z: nextZ++, sticker: true };
+        items.push(newItem);
+        renderItem(newItem);
+        commit();
+      }
+    } finally {
+      stickerDragging = null;
     }
-    stickerDragging = null;
   });
 
   // ---------- Templates ----------
+  document.getElementById('placeholderFileInput').addEventListener('cancel', () => {
+    currentPlaceholderId = null;
+  });
   document.getElementById('placeholderFileInput').addEventListener('change', e => {
     const file = e.target.files && e.target.files[0];
     const id = currentPlaceholderId;
@@ -3406,6 +3434,7 @@
       selectItem(item.id);
       commit();
     };
+    reader.onerror = () => console.error('Failed to read placeholder image file');
     reader.readAsDataURL(file);
   });
 
@@ -3616,7 +3645,7 @@
         { src: 'basketball.png', near: 0, size: 110, rotation: -10 },
         { src: 'soccer.png', near: 1, size: 100, rotation: 9 },
         { src: 'violin.png', near: 3, size: 100, rotation: -8 },
-        { src: 'piano .png', near: 4, size: 110, rotation: 8 },
+        { src: 'piano.png', near: 4, size: 110, rotation: 8 },
         { src: 'camera.png', near: 2, size: 105, rotation: -9 },
       ],
       tape: [{ near: 0, rotation: 15 }, { near: 4, rotation: -13, dx: 18, dy: -12 }],
