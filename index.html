@@ -6,7 +6,7 @@
 <title>Vision Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lexend:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;700&family=Pacifico&family=Dancing+Script:wght@400;700&family=Oswald:wght@400;700&family=Raleway:wght@400;700&family=Caveat:wght@400;700&family=Lora:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;700&family=Abril+Fatface&family=Great+Vibes&family=Lobster&family=Poppins:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,700;1,400&family=Permanent+Marker&family=Sacramento&family=Righteous&family=Fredoka+One&family=Satisfy&display=swap" rel="stylesheet">
 <style>
   :root {
     --sidebar-w: 260px;
@@ -245,6 +245,26 @@
   .format-btn.active { background: var(--accent); color: #fff; }
   .format-btn:disabled { opacity: 0.3; cursor: default; }
   .format-btn:disabled:hover { background: transparent; color: var(--accent-light); }
+
+  /* ---------- Shape buttons ---------- */
+  #shapeButtons {
+    display: flex;
+    gap: 3px;
+  }
+  .shape-btn {
+    background: transparent;
+    border: 1px solid rgba(224,216,244,0.25);
+    color: var(--accent-light);
+    border-radius: 6px;
+    width: 30px; height: 28px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+  }
+  .shape-btn:hover { background: rgba(224,216,244,0.14); color: #fff; border-color: rgba(224,216,244,0.5); }
+  .shape-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
   /* ---------- Style bar ---------- */
   #styleBar {
@@ -497,8 +517,9 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
-    color: rgba(224,216,244,0.4);
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.7);
     white-space: nowrap;
   }
   .activity-chip .dot {
@@ -507,7 +528,7 @@
     background: rgba(224,216,244,0.2);
     flex-shrink: 0;
   }
-  .activity-chip.active { color: rgba(224,216,244,0.9); }
+  .activity-chip.active { color: rgba(255,255,255,0.85); font-weight: 600; }
   .activity-chip.active .dot { background: var(--accent); }
   .activity-chip.draw-active .dot { background: var(--teal); }
   .activity-chip.erase-active .dot { background: #ef4444; }
@@ -518,8 +539,9 @@
     flex-shrink: 0;
   }
   #activityHint {
-    font-size: 11px;
-    color: rgba(224,216,244,0.25);
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.55);
     margin-left: auto;
   }
 
@@ -798,8 +820,9 @@
     @page { size: 17in 11in; margin: 0.3in; }
   }
 
-  /* Text cursor inside sticky/text content */
-  .item .content { cursor: text; }
+  /* Text cursor inside sticky/text content — only when actively editing */
+  .item .content { cursor: grab; }
+  .item .content:focus { cursor: text; }
 
   /* Custom draw cursor circle */
   #drawCursor {
@@ -1516,13 +1539,41 @@
       <span class="field-label">Font</span>
       <select id="fontFamily" disabled>
         <option value="inherit">Default</option>
-        <option value="Georgia, serif">Georgia</option>
-        <option value="'Times New Roman', serif">Times New Roman</option>
-        <option value="'Courier New', monospace">Courier New</option>
-        <option value="'Comic Sans MS', cursive">Comic Sans</option>
-        <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
-        <option value="Verdana, sans-serif">Verdana</option>
-        <option value="'Brush Script MT', cursive">Brush Script</option>
+        <optgroup label="── Sans Serif ──">
+          <option value="'Montserrat', sans-serif">Montserrat</option>
+          <option value="'Poppins', sans-serif">Poppins</option>
+          <option value="'Raleway', sans-serif">Raleway</option>
+          <option value="'Nunito', sans-serif">Nunito</option>
+          <option value="'Oswald', sans-serif">Oswald</option>
+          <option value="Verdana, sans-serif">Verdana</option>
+          <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+        </optgroup>
+        <optgroup label="── Serif ──">
+          <option value="'Playfair Display', serif">Playfair Display</option>
+          <option value="'Lora', serif">Lora</option>
+          <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Times New Roman', serif">Times New Roman</option>
+        </optgroup>
+        <optgroup label="── Display ──">
+          <option value="'Bebas Neue', sans-serif">Bebas Neue</option>
+          <option value="'Abril Fatface', cursive">Abril Fatface</option>
+          <option value="'Righteous', sans-serif">Righteous</option>
+          <option value="'Lobster', cursive">Lobster</option>
+          <option value="'Fredoka One', cursive">Fredoka One</option>
+        </optgroup>
+        <optgroup label="── Script / Handwriting ──">
+          <option value="'Pacifico', cursive">Pacifico</option>
+          <option value="'Dancing Script', cursive">Dancing Script</option>
+          <option value="'Great Vibes', cursive">Great Vibes</option>
+          <option value="'Sacramento', cursive">Sacramento</option>
+          <option value="'Satisfy', cursive">Satisfy</option>
+          <option value="'Caveat', cursive">Caveat</option>
+          <option value="'Permanent Marker', cursive">Permanent Marker</option>
+        </optgroup>
+        <optgroup label="── Monospace ──">
+          <option value="'Courier New', monospace">Courier New</option>
+        </optgroup>
       </select>
     </span>
     <span class="field">
@@ -1551,6 +1602,20 @@
     <span class="field">
       <span class="field-label">Fill</span>
       <input type="color" id="itemFillColor" value="#fff59d" disabled>
+    </span>
+  </span>
+  <div class="style-divider"></div>
+  <span class="field-group disabled" id="shapeFieldGroup" title="Shape — select a sticky first">
+    <span class="field">
+      <span class="field-label">Shape</span>
+      <div id="shapeButtons">
+        <button class="shape-btn active" data-shape="rect" title="Rectangle">▭</button>
+        <button class="shape-btn" data-shape="rounded" title="Rounded">⬭</button>
+        <button class="shape-btn" data-shape="circle" title="Circle">●</button>
+        <button class="shape-btn" data-shape="diamond" title="Diamond">◇</button>
+        <button class="shape-btn" data-shape="star" title="Star">★</button>
+        <button class="shape-btn" data-shape="hexagon" title="Hexagon">⬡</button>
+      </div>
     </span>
   </span>
   <div class="style-divider"></div>
@@ -1879,6 +1944,53 @@
     const isImage = item && item.type === 'image';
     document.getElementById('cropBtn').disabled = !isImage;
     document.getElementById('cropFieldGroup').classList.toggle('disabled', !isImage);
+    const isSticky = item && item.type === 'sticky';
+    document.getElementById('shapeFieldGroup').classList.toggle('disabled', !isSticky);
+    if (isSticky) {
+      document.querySelectorAll('.shape-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.shape === (item.shape || 'rect'));
+      });
+    }
+  }
+
+  function applyItemShape(el, item) {
+    if (item.type !== 'sticky') return;
+    const shape = item.shape || 'rect';
+    const contentEl = el.querySelector('.content');
+    el.style.clipPath = '';
+    el.style.borderRadius = '10px';
+    el.style.overflow = '';
+    if (contentEl) {
+      contentEl.style.padding = '12px';
+      contentEl.style.textAlign = '';
+    }
+    switch (shape) {
+      case 'rounded':
+        el.style.borderRadius = '50%';
+        el.style.overflow = 'hidden';
+        if (contentEl) { contentEl.style.padding = '18% 22%'; contentEl.style.textAlign = 'center'; }
+        break;
+      case 'circle':
+        el.style.borderRadius = '50%';
+        el.style.overflow = 'hidden';
+        if (contentEl) { contentEl.style.padding = '22%'; contentEl.style.textAlign = 'center'; }
+        break;
+      case 'diamond':
+        el.style.borderRadius = '0';
+        el.style.clipPath = 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)';
+        if (contentEl) { contentEl.style.padding = '24% 16%'; contentEl.style.textAlign = 'center'; }
+        break;
+      case 'star':
+        el.style.borderRadius = '0';
+        el.style.clipPath = 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)';
+        if (contentEl) { contentEl.style.padding = '32% 28%'; contentEl.style.textAlign = 'center'; }
+        break;
+      case 'hexagon':
+        el.style.borderRadius = '0';
+        el.style.clipPath = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)';
+        if (contentEl) { contentEl.style.padding = '14% 24%'; contentEl.style.textAlign = 'center'; }
+        break;
+    }
   }
 
   function borderStyleFor(item) {
@@ -2141,6 +2253,7 @@
     rotHandle.className = 'rotate-handle';
     el.appendChild(rotHandle);
 
+    applyItemShape(el, item);
     makeDraggable(el, item);
     makeResizeHandles(el, item);
     makeRotatable(el, item);
@@ -2371,6 +2484,18 @@
     // If target already matches fill color, nothing to do
     if (tr === fr && tg === fg && tb === fb && ta === fa) return;
 
+    // Moderate tolerance for the main flood fill
+    const TOLERANCE = 64;
+
+    function matchesTarget(di) {
+      return Math.abs(data[di]     - tr) <= TOLERANCE &&
+             Math.abs(data[di + 1] - tg) <= TOLERANCE &&
+             Math.abs(data[di + 2] - tb) <= TOLERANCE &&
+             Math.abs(data[di + 3] - ta) <= TOLERANCE;
+    }
+
+    // Step 1: flood fill — track which pixels were filled
+    const filled = new Uint8Array(w * h);
     const stack = [py * w + px];
     const visited = new Uint8Array(w * h);
 
@@ -2379,13 +2504,34 @@
       if (visited[idx]) continue;
       visited[idx] = 1;
       const di = idx * 4;
-      if (data[di] !== tr || data[di + 1] !== tg || data[di + 2] !== tb || data[di + 3] !== ta) continue;
-      data[di] = fr; data[di + 1] = fg; data[di + 2] = fb; data[di + 3] = fa;
+      if (!matchesTarget(di)) continue;
+      filled[idx] = 1;
       const x = idx % w, y = (idx / w) | 0;
       if (x > 0) stack.push(idx - 1);
       if (x < w - 1) stack.push(idx + 1);
       if (y > 0) stack.push(idx - w);
       if (y < h - 1) stack.push(idx + w);
+    }
+
+    // Step 2: dilate the filled region by 2 pixels to swallow the anti-aliased fringe
+    const DILATE = Math.ceil(DRAW_DPR) + 1;
+    const dilated = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      if (!filled[i]) continue;
+      const x = i % w, y = (i / w) | 0;
+      for (let dy = -DILATE; dy <= DILATE; dy++) {
+        for (let dx = -DILATE; dx <= DILATE; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && nx < w && ny >= 0 && ny < h) dilated[ny * w + nx] = 1;
+        }
+      }
+    }
+
+    // Step 3: paint fill color onto the dilated region
+    for (let i = 0; i < w * h; i++) {
+      if (!dilated[i]) continue;
+      const di = i * 4;
+      data[di] = fr; data[di+1] = fg; data[di+2] = fb; data[di+3] = fa;
     }
 
     dctx.putImageData(imageData, 0, 0);
@@ -2689,6 +2835,18 @@
     save();
   });
   document.getElementById('borderWidthInput').addEventListener('change', () => { if (selectedId) commit(); });
+
+  document.querySelectorAll('.shape-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = items.find(i => i.id === selectedId);
+      if (!item || item.type !== 'sticky') return;
+      item.shape = btn.dataset.shape;
+      const el = canvas.querySelector(`[data-id="${item.id}"]`);
+      if (el) applyItemShape(el, item);
+      document.querySelectorAll('.shape-btn').forEach(b => b.classList.toggle('active', b === btn));
+      commit();
+    });
+  });
 
   document.getElementById('addBgImageBtn').addEventListener('click', () => document.getElementById('bgImageInput').click());
   document.getElementById('bgImageInput').addEventListener('change', e => {
