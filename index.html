@@ -2325,33 +2325,10 @@
 
   function drawStroke(stroke) {
     if (stroke.fill) {
-      // Replay flood fill inline during redraw
-      const w = drawCanvas.width, h = drawCanvas.height;
-      const px = Math.round(stroke.x * DRAW_DPR);
-      const py = Math.round(stroke.y * DRAW_DPR);
-      if (px < 0 || py < 0 || px >= w || py >= h) return;
-      const imageData = dctx.getImageData(0, 0, w, h);
-      const data = imageData.data;
-      const si = (py * w + px) * 4;
-      const tr = data[si], tg = data[si + 1], tb = data[si + 2], ta = data[si + 3];
-      const [fr, fg, fb, fa] = hexToRgba(stroke.color);
-      if (tr === fr && tg === fg && tb === fb && ta === fa) return;
-      const stack = [py * w + px];
-      const visited = new Uint8Array(w * h);
-      while (stack.length) {
-        const idx = stack.pop();
-        if (visited[idx]) continue;
-        visited[idx] = 1;
-        const di = idx * 4;
-        if (data[di] !== tr || data[di + 1] !== tg || data[di + 2] !== tb || data[di + 3] !== ta) continue;
-        data[di] = fr; data[di + 1] = fg; data[di + 2] = fb; data[di + 3] = fa;
-        const x = idx % w, y = (idx / w) | 0;
-        if (x > 0) stack.push(idx - 1);
-        if (x < w - 1) stack.push(idx + 1);
-        if (y > 0) stack.push(idx - w);
-        if (y < h - 1) stack.push(idx + w);
-      }
-      dctx.putImageData(imageData, 0, 0);
+      // Replay flood fill inline during redraw — must match floodFill()'s
+      // tolerance + dilation exactly, otherwise the anti-aliased fringe
+      // pixels it swallowed come back as thin white lines after undo/redo.
+      applyFloodFill(stroke.x, stroke.y, stroke.color);
       return;
     }
     if (!stroke.points.length) return;
@@ -2469,7 +2446,11 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
   }
 
-  function floodFill(canvasX, canvasY, fillColor) {
+  // Core flood-fill algorithm shared by the live fill action and stroke replay
+  // (undo/redo, initial load). Both must dilate identically or the
+  // anti-aliased fringe pixels swallowed during the live fill reappear as
+  // thin white lines once the canvas is redrawn from stroke history.
+  function applyFloodFill(canvasX, canvasY, fillColor) {
     const w = drawCanvas.width, h = drawCanvas.height;
     const px = Math.round(canvasX * DRAW_DPR);
     const py = Math.round(canvasY * DRAW_DPR);
@@ -2535,6 +2516,10 @@
     }
 
     dctx.putImageData(imageData, 0, 0);
+  }
+
+  function floodFill(canvasX, canvasY, fillColor) {
+    applyFloodFill(canvasX, canvasY, fillColor);
     strokes.push({ fill: true, x: canvasX, y: canvasY, color: fillColor });
     commit();
     updateMinimap();
@@ -2581,9 +2566,15 @@
   function endStroke(e) {
     if (!currentStroke) return;
     if (e && e.pointerId != null && drawCanvas.hasPointerCapture(e.pointerId)) drawCanvas.releasePointerCapture(e.pointerId);
-    if (currentStroke.points.length === 1) drawStroke(currentStroke);
     strokes.push(currentStroke);
     currentStroke = null;
+    // Reconcile with the canonical single-path rendering used by redrawStrokes()
+    // (undo/redo, reload). Live drawing strokes segment-by-segment as separate
+    // stroke() calls, which rasterizes very slightly differently than the single
+    // continuous path drawStroke() draws — enough that a flood fill done right
+    // after drawing wouldn't perfectly match a fill replayed later, leaving a
+    // thin gap around the fill after undo/redo.
+    redrawStrokes();
     commit();
   }
 
